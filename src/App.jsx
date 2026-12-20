@@ -1,0 +1,124 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { ArrowRight, BookOpen, BriefcaseBusiness, Check, ChevronRight, Compass, GraduationCap, LayoutDashboard, Menu, Search, Sparkles, Target, Trophy, X } from "lucide-react";
+import { careers, questions } from "./data";
+
+const STORAGE_KEY = "futurepath-progress-v1";
+const initial = { completed: [], saved: [], answers: {}, selectedCareer: null, name: "" };
+function loadState() {
+  try { return { ...initial, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") }; }
+  catch { return initial; }
+}
+const navItems = [
+  ["Overview", LayoutDashboard], ["Discover careers", Compass], ["Career finder", Sparkles], ["My roadmap", Target]
+];
+
+export default function App() {
+  const [data, setData] = useState(loadState);
+  const [page, setPage] = useState("Overview");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("All");
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }, [data]);
+  const update = patch => setData(old => ({ ...old, ...patch }));
+  const selected = careers.find(c => c.id === data.selectedCareer);
+  const categories = ["All", ...new Set(careers.map(c => c.category))];
+  const filtered = useMemo(() => careers.filter(c =>
+    (category === "All" || c.category === category) &&
+    `${c.title} ${c.category} ${c.summary}`.toLowerCase().includes(search.toLowerCase())
+  ), [category, search]);
+
+  const scores = Object.values(data.answers).reduce((acc, id) => {
+    acc[id] = (acc[id] || 0) + 1; return acc;
+  }, {});
+  const recommendations = Object.entries(scores).sort((a,b) => b[1]-a[1])
+    .map(([id]) => careers.find(c => c.category.toLowerCase() === id || c.id === id)).filter(Boolean);
+  const recommended = recommendations[0];
+
+  function toggleSaved(id) {
+    update({ saved: data.saved.includes(id) ? data.saved.filter(x => x !== id) : [...data.saved, id] });
+  }
+  function chooseAnswer(id) {
+    update({ answers: { ...data.answers, [questionIndex]: id } });
+  }
+  function finishQuiz() {
+    const best = recommendations[0];
+    if (best) update({ selectedCareer: best.id });
+    setPage("Results");
+  }
+  function toggleStep(step) {
+    update({ completed: data.completed.includes(step) ? data.completed.filter(x => x !== step) : [...data.completed, step] });
+  }
+  function toast(message) { setNotice(message); setTimeout(() => setNotice(""), 2400); }
+
+  const completedCount = data.completed.length;
+  const totalSteps = selected?.steps.length || 0;
+  const progress = totalSteps ? Math.round(completedCount / totalSteps * 100) : 0;
+
+  function Sidebar() {
+    return <aside className={`sidebar ${mobileOpen ? "open" : ""}`}>
+      <div className="brand"><div className="brand-mark">F</div><span>Future<span className="brand-light">Path</span></span><button className="mobile-close" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={20}/></button></div>
+      <div className="side-label">WORKSPACE</div>
+      <nav>{navItems.map(([label, Icon]) => <button key={label} className={`nav-item ${page === label ? "active" : ""}`} onClick={() => {setPage(label);setMobileOpen(false);}}><Icon size={18}/>{label}</button>)}</nav>
+      <div className="side-bottom"><div className="help-card"><div className="help-icon"><GraduationCap size={18}/></div><strong>Your future starts here</strong><p>Small steps today can open new possibilities tomorrow.</p><button onClick={() => setPage("Discover careers")}>Explore careers <ArrowRight size={14}/></button></div><div className="profile"><div className="avatar">FP</div><div><strong>{data.name || "FuturePath learner"}</strong><small>Personal workspace</small></div></div></div>
+    </aside>;
+  }
+
+  function Header({title, subtitle}) {
+    return <header className="page-header"><div className="heading-row"><button className="mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu/></button><div><div className="eyebrow">FUTUREPATH / {title.toUpperCase()}</div><h1>{title}</h1><p>{subtitle}</p></div></div><div className="header-tag"><span className="status-dot"/> Your journey, your pace</div></header>;
+  }
+
+  function CareerCard({career}) {
+    return <article className="career-card"><div className="career-card-top"><div className="career-emoji">{career.icon}</div><button className={`save-btn ${data.saved.includes(career.id) ? "saved" : ""}`} onClick={() => toggleSaved(career.id)} aria-label="Save career">{data.saved.includes(career.id) ? "★" : "☆"}</button></div><span className="category-tag">{career.category}</span><h3>{career.title}</h3><p>{career.summary}</p><div className="card-footer"><span>{career.skills.slice(0,2).join(" · ")}</span><button onClick={() => {update({selectedCareer:career.id});setPage("Career detail");}}>Explore <ArrowRight size={15}/></button></div></article>;
+  }
+
+  return <div className="app-shell"><Sidebar/>{mobileOpen && <div className="scrim" onClick={() => setMobileOpen(false)}/>}<main className="main">
+    {page === "Overview" && <>
+      <Header title="Overview" subtitle="A clearer direction begins with curiosity and one small step."/>
+      <section className="welcome-banner"><div className="welcome-copy"><div className="banner-kicker"><Sparkles size={15}/> YOUR PERSONAL CAREER COMPASS</div><h2>Explore what’s possible.<br/><em>Build what comes next.</em></h2><p>Discover careers that connect with your interests, then turn curiosity into a practical learning plan.</p><button className="primary-btn" onClick={() => setPage("Career finder")}>Find my career direction <ArrowRight size={17}/></button></div><div className="banner-art"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="planet">✦</div><div className="float-card float-one">✧ <span>Discover</span></div><div className="float-card float-two">↗ <span>Grow</span></div><div className="float-card float-three">◎ <span>Achieve</span></div></div></section>
+      <div className="section-heading"><div><h2>Your journey at a glance</h2><p>Keep track of the progress you make.</p></div></div>
+      <section className="stats-grid"><div className="stat-card"><div className="stat-icon blue"><Compass/></div><div className="stat-number">{data.saved.length}</div><div className="stat-label">Saved careers</div></div><div className="stat-card"><div className="stat-icon purple"><Target/></div><div className="stat-number">{completedCount}</div><div className="stat-label">Roadmap steps done</div></div><div className="stat-card"><div className="stat-icon green"><Trophy/></div><div className="stat-number">{progress}%</div><div className="stat-label">Roadmap progress</div></div></section>
+      <div className="section-heading"><div><h2>Explore career pathways</h2><p>A few places to start your exploration.</p></div><button className="text-btn" onClick={() => setPage("Discover careers")}>View all careers <ArrowRight size={15}/></button></div>
+      <section className="career-grid">{careers.slice(0,3).map(c => <CareerCard key={c.id} career={c}/>)}</section>
+      <div className="note-box"><span>ⓘ</span><p><strong>A helpful reminder:</strong> Career suggestions are starting points, not decisions. Your interests can change as you learn and try new things.</p></div>
+    </>}
+
+    {page === "Discover careers" && <>
+      <Header title="Discover careers" subtitle="Explore different fields and find questions worth investigating."/>
+      <div className="search-row"><div className="search-box"><Search size={18}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search careers or fields..."/></div><span className="result-count">{filtered.length} pathways</span></div>
+      <div className="filter-row">{categories.map(c => <button key={c} className={`filter-chip ${category === c ? "selected" : ""}`} onClick={() => setCategory(c)}>{c}</button>)}</div>
+      <section className="career-grid">{filtered.map(c => <CareerCard key={c.id} career={c}/>)}</section>
+      {!filtered.length && <div className="empty-state">No careers match that search. Try another keyword or category.</div>}
+      {data.saved.length > 0 && <div className="section-heading saved-heading"><div><h2>Your saved careers</h2><p>Careers you want to explore later.</p></div></div>}
+      {data.saved.length > 0 && <section className="career-grid">{careers.filter(c => data.saved.includes(c.id)).map(c => <CareerCard key={c.id} career={c}/>)}</section>}
+    </>}
+
+    {page === "Career finder" && <>
+      <Header title="Career finder" subtitle="A short reflection activity to help you explore your interests."/>
+      <div className="quiz-layout"><section className="quiz-card"><div className="quiz-progress"><span>QUESTION {Math.min(questionIndex+1, questions.length)} OF {questions.length}</span><span>{Math.round((Object.keys(data.answers).length/questions.length)*100)}% answered</span></div><div className="progress-track"><div style={{width:`${Object.keys(data.answers).length/questions.length*100}%`}}/></div><h2>{questions[questionIndex].q}</h2><p className="quiz-hint">Choose the option that feels most interesting to you. There are no right or wrong answers.</p><div className="answer-list">{questions[questionIndex].a.map(([label,id]) => <button key={id} className={`answer-option ${data.answers[questionIndex] === id ? "chosen" : ""}`} onClick={() => chooseAnswer(id)}><span>{label}</span><span className="answer-check">{data.answers[questionIndex] === id ? <Check size={17}/> : <ChevronRight size={17}/>}</span></button>)}</div><div className="quiz-actions"><button className="secondary-btn" disabled={questionIndex===0} onClick={() => setQuestionIndex(i=>i-1)}>Back</button>{questionIndex < questions.length-1 ? <button className="primary-btn" disabled={!data.answers[questionIndex]} onClick={() => setQuestionIndex(i=>i+1)}>Next question <ArrowRight size={16}/></button> : <button className="primary-btn" disabled={Object.keys(data.answers).length !== questions.length} onClick={finishQuiz}>See my suggestions <Sparkles size={16}/></button>}</div></section><aside className="quiz-aside"><div className="aside-symbol"><Sparkles size={25}/></div><h3>Stay curious</h3><p>This activity is designed to help you reflect. It does not measure your ability or predict your future.</p><div className="aside-divider"/><strong>What happens next?</strong><ul><li>Review your interest themes</li><li>Explore suggested pathways</li><li>Choose a topic to learn about</li></ul></aside></div>
+    </>}
+
+    {page === "Results" && <>
+      <Header title="Your career suggestions" subtitle="Use these ideas as a starting point for further exploration."/>
+      <div className="result-hero"><div className="result-sparkle">✦</div><div><div className="eyebrow">YOUR TOP INTEREST THEME</div><h2>{recommended?.category || "Exploration"}</h2><p>{recommended?.summary || "Explore the pathways below and see what interests you."}</p></div></div>
+      <div className="section-heading"><div><h2>Pathways to explore</h2><p>These suggestions are based on the choices you made.</p></div></div>
+      <section className="career-grid">{(recommendations.length ? recommendations : careers.slice(0,3)).map(c => <CareerCard key={c.id} career={c}/>)}</section>
+      <button className="secondary-btn" onClick={() => {setQuestionIndex(0);update({answers:{}});setPage("Career finder");}}>Retake reflection</button>
+    </>}
+
+    {page === "Career detail" && selected && <>
+      <Header title="Career exploration" subtitle="Learn about the work, skills and possible next steps."/>
+      <button className="back-link" onClick={() => setPage("Discover careers")}>← Back to careers</button>
+      <section className="detail-hero"><div className="detail-emoji">{selected.icon}</div><div><span className="category-tag">{selected.category}</span><h2>{selected.title}</h2><p>{selected.summary}</p><button className="primary-btn" onClick={() => {update({selectedCareer:selected.id});setPage("My roadmap");}}>Build my learning roadmap <ArrowRight size={16}/></button><button className="save-detail" onClick={() => toggleSaved(selected.id)}>{data.saved.includes(selected.id) ? "★ Saved" : "☆ Save career"}</button></div></section>
+      <div className="detail-columns"><section className="content-panel"><h3>Useful skills to develop</h3><div className="skill-list">{selected.skills.map(s=><span key={s}>{s}</span>)}</div><h3>Subjects to explore</h3><div className="skill-list">{selected.subjects.map(s=><span key={s}>{s}</span>)}</div><h3>Try this exploration activity</h3><p>{selected.explore}</p></section><section className="content-panel"><h3>Possible learning steps</h3><ol className="step-preview">{selected.steps.map(s=><li key={s}>{s}</li>)}</ol></section></div>
+    </>}
+
+    {page === "My roadmap" && <>
+      <Header title="My roadmap" subtitle="Turn a career interest into manageable learning steps."/>
+      {!selected ? <div className="empty-state"><div className="empty-icon"><Target/></div><h2>Choose a career to get started</h2><p>Explore a pathway and build a roadmap based on what you want to learn.</p><button className="primary-btn" onClick={() => setPage("Discover careers")}>Explore careers <ArrowRight size={16}/></button></div> : <><section className="roadmap-banner"><div><span className="category-tag">{selected.category}</span><h2>{selected.title}</h2><p>Your learning journey is flexible. Complete the steps at a pace that works for you.</p></div><div className="progress-ring" style={{"--progress":`${progress*3.6}deg`}}><div><strong>{progress}%</strong><small>complete</small></div></div></section><section className="roadmap-list"><div className="roadmap-list-head"><div><h2>Your learning milestones</h2><p>{completedCount} of {totalSteps} steps completed</p></div><button className="text-btn" onClick={() => {update({completed:[]});toast("Roadmap progress reset.");}}>Reset progress</button></div>{selected.steps.map((step,i)=>{const key=`${selected.id}-${i}`;const done=data.completed.includes(key);return <button key={key} className={`roadmap-step ${done?"done":""}`} onClick={()=>toggleStep(key)}><span className="step-number">{done?<Check size={17}/>:String(i+1).padStart(2,"0")}</span><span className="step-copy"><strong>{step}</strong><small>{done?"Completed":"Mark this step when you have finished it"}</small></span><span className="step-toggle">{done?"Completed":"Mark done"}</span></button>})}</section></>}
+    </>}
+    <footer className="footer"><span>© 2026 FuturePath</span><span>Learn with curiosity. Grow with purpose.</span></footer>
+  </main>{notice && <div className="toast">{notice}</div>}</div>;
+}
