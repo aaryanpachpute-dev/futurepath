@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BookOpen, BriefcaseBusiness, Check, ChevronRight, Compass, GraduationCap, LayoutDashboard, Menu, Search, Sparkles, Target, Trophy, X } from "lucide-react";
+import { ArrowRight, BookOpen, BriefcaseBusiness, Check, ChevronRight, Compass, GraduationCap, Brain, Lightbulb, LayoutDashboard, Menu, Search, Sparkles, Target, Trophy, X } from "lucide-react";
 import { careers, questions } from "./data";
 
 const STORAGE_KEY = "futurepath-progress-v1";
@@ -9,8 +9,16 @@ function loadState() {
   catch { return initial; }
 }
 const navItems = [
-  ["Overview", LayoutDashboard], ["Discover careers", Compass], ["Career finder", Sparkles], ["My roadmap", Target]
+  ["Overview", LayoutDashboard],
+  ["Discover careers", Compass],
+  ["Career finder", Sparkles],
+  ["My roadmap", Target],
+  ["College Finder AI", GraduationCap],
+  ["Entrepreneurship AI", Lightbulb],
+  ["AI Flashcards", BookOpen],
+  ["AI Study Assistant", Brain]
 ];
+
 
 export default function App() {
   const [data, setData] = useState(loadState);
@@ -84,7 +92,72 @@ export default function App() {
       <section className="career-grid">{careers.slice(0,3).map(c => <CareerCard key={c.id} career={c}/>)}</section>
       <div className="note-box"><span>ⓘ</span><p><strong>A helpful reminder:</strong> Career suggestions are starting points, not decisions. Your interests can change as you learn and try new things.</p></div>
     </>}
-
+    {page === "College Finder AI" && <>
+  <Header title="College Finder AI" subtitle="Explore colleges and discover your next learning destination."/>
+  <section className="content-panel">
+    <h2>Find your future college</h2>
+    <p>Explore courses, compare colleges, and plan your next step.</p>
+    <div className="search-box">
+      <Search size={18}/>
+      <input placeholder="Search colleges or courses..." />
+    </div>
+    <div className="note-box">
+      <span>ⓘ</span>
+      <p>College information is currently a prototype. Verify fees and admission details with official college websites.</p>
+    </div>
+  </section>
+</>}
+{page === "Entrepreneurship AI" && <>
+  <Header title="Entrepreneurship AI" subtitle="Turn your ideas into something meaningful."/>
+  <section className="content-panel">
+    <h2>Build your business idea</h2>
+    <p>Explore entrepreneurship and start planning your own venture.</p>
+    <div className="search-box">
+      <Search size={18}/>
+      <input placeholder="Describe your business idea..." />
+    </div>
+    <div className="note-box">
+      <span>ⓘ</span>
+      <p>This is currently a prototype. AI-powered business planning will be added in a future update.</p>
+    </div>
+  </section>
+</>}
+{page === "AI Flashcards" && <>
+  <Header title="AI Flashcards" subtitle="Turn what you learn into quick revision cards."/>
+  <section className="content-panel">
+    <h2>Create your flashcards</h2>
+    <p>Enter a subject or topic to create a revision set.</p>
+    <div className="search-box">
+      <BookOpen size={18}/>
+      <input placeholder="e.g. Photosynthesis, Fractions, World War II..." />
+    </div>
+    <button className="primary-btn" onClick={() => alert("Flashcard generation will be available in a future update!")}>
+      Generate flashcards <Sparkles size={17}/>
+    </button>
+    <div className="note-box">
+      <span>ⓘ</span>
+      <p>This is a prototype. AI-powered flashcard generation is coming soon.</p>
+    </div>
+  </section>
+</>}
+{page === "AI Study Assistant" && <>
+  <Header title="AI Study Assistant" subtitle="Your personal space to understand, practise and learn."/>
+  <section className="content-panel">
+    <h2>What would you like to learn today?</h2>
+    <p>Ask a question or enter a topic you'd like help understanding.</p>
+    <textarea
+      placeholder="e.g. Explain photosynthesis in simple words..."
+      rows={5}
+    />
+    <button className="primary-btn" onClick={() => alert("AI study assistance will be available in a future update!")}>
+      Ask AI <Sparkles size={17}/>
+    </button>
+    <div className="note-box">
+      <span>ⓘ</span>
+      <p>This is currently a prototype. Live AI explanations and answers will be added in a future update.</p>
+    </div>
+  </section>
+</>}
     {page === "Discover careers" && <>
       <Header title="Discover careers" subtitle="Explore different fields and find questions worth investigating."/>
       <div className="search-row"><div className="search-box"><Search size={18}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search careers or fields..."/></div><span className="result-count">{filtered.length} pathways</span></div>
@@ -94,8 +167,7 @@ export default function App() {
       {data.saved.length > 0 && <div className="section-heading saved-heading"><div><h2>Your saved careers</h2><p>Careers you want to explore later.</p></div></div>}
       {data.saved.length > 0 && <section className="career-grid">{careers.filter(c => data.saved.includes(c.id)).map(c => <CareerCard key={c.id} career={c}/>)}</section>}
     </>}
-
-    {page === "Career finder" && <>
+{page === "Career finder" && <>
       <Header title="Career finder" subtitle="A short reflection activity to help you explore your interests."/>
       <div className="quiz-layout"><section className="quiz-card"><div className="quiz-progress"><span>QUESTION {Math.min(questionIndex+1, questions.length)} OF {questions.length}</span><span>{Math.round((Object.keys(data.answers).length/questions.length)*100)}% answered</span></div><div className="progress-track"><div style={{width:`${Object.keys(data.answers).length/questions.length*100}%`}}/></div><h2>{questions[questionIndex].q}</h2><p className="quiz-hint">Choose the option that feels most interesting to you. There are no right or wrong answers.</p><div className="answer-list">{questions[questionIndex].a.map(([label,id]) => <button key={id} className={`answer-option ${data.answers[questionIndex] === id ? "chosen" : ""}`} onClick={() => chooseAnswer(id)}><span>{label}</span><span className="answer-check">{data.answers[questionIndex] === id ? <Check size={17}/> : <ChevronRight size={17}/>}</span></button>)}</div><div className="quiz-actions"><button className="secondary-btn" disabled={questionIndex===0} onClick={() => setQuestionIndex(i=>i-1)}>Back</button>{questionIndex < questions.length-1 ? <button className="primary-btn" disabled={!data.answers[questionIndex]} onClick={() => setQuestionIndex(i=>i+1)}>Next question <ArrowRight size={16}/></button> : <button className="primary-btn" disabled={Object.keys(data.answers).length !== questions.length} onClick={finishQuiz}>See my suggestions <Sparkles size={16}/></button>}</div></section><aside className="quiz-aside"><div className="aside-symbol"><Sparkles size={25}/></div><h3>Stay curious</h3><p>This activity is designed to help you reflect. It does not measure your ability or predict your future.</p><div className="aside-divider"/><strong>What happens next?</strong><ul><li>Review your interest themes</li><li>Explore suggested pathways</li><li>Choose a topic to learn about</li></ul></aside></div>
     </>}
