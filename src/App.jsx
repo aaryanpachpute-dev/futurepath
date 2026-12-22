@@ -8,6 +8,49 @@ function loadState() {
   try { return { ...initial, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") }; }
   catch { return initial; }
 }
+
+const handleCollegeSearch = async () => {
+  if (!collegePrompt.trim()) {
+    setCollegeError("Please enter your interests or preferred course.");
+    return;
+  }
+
+  setCollegeLoading(true);
+  setCollegeError("");
+  setCollegeAnswer("");
+
+  try {
+    const response = await fetch("/api/generate", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        prompt: `You are FuturePath's College Guidance Assistant.
+Help a student explore colleges and courses based on these preferences:
+${collegePrompt}
+
+Give practical guidance, possible courses and factors to compare.
+Do not invent college rankings, fees, admission cutoffs or facts.
+Tell the student to verify details with official college websites.
+Keep the answer clear and student-friendly.`
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "AI request failed.");
+    }
+
+    setCollegeAnswer(result.answer);
+
+  } catch (error) {
+    setCollegeError(error.message || "Something went wrong. Please try again.");
+  } finally {
+    setCollegeLoading(false);
+  }
+};
 const navItems = [
   ["Overview", LayoutDashboard],
   ["Discover careers", Compass],
@@ -23,6 +66,11 @@ const navItems = [
 export default function App() {
   const [data, setData] = useState(loadState);
   const [page, setPage] = useState("Overview");
+  const [collegePrompt, setCollegePrompt] = useState("");
+const [collegeAnswer, setCollegeAnswer] = useState("");
+const [collegeLoading, setCollegeLoading] = useState(false);
+const [collegeError, setCollegeError] = useState("");
+
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [questionIndex, setQuestionIndex] = useState(0);
