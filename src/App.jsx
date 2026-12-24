@@ -140,18 +140,37 @@ const [collegeError, setCollegeError] = useState("");
       <section className="career-grid">{careers.slice(0,3).map(c => <CareerCard key={c.id} career={c}/>)}</section>
       <div className="note-box"><span>ⓘ</span><p><strong>A helpful reminder:</strong> Career suggestions are starting points, not decisions. Your interests can change as you learn and try new things.</p></div>
     </>}
-    {page === "College Finder AI" && <>
+   {page === "College Finder AI" && <>
   <Header title="College Finder AI" subtitle="Explore colleges and discover your next learning destination."/>
   <section className="content-panel">
     <h2>Find your future college</h2>
-    <p>Explore courses, compare colleges, and plan your next step.</p>
+    <p>Tell us what you want to study and where you'd like to explore.</p>
+
     <div className="search-box">
       <Search size={18}/>
-      <input placeholder="Search colleges or courses..." />
+      <input
+        value={collegePrompt}
+        onChange={(e) => setCollegePrompt(e.target.value)}
+        placeholder="E.g. engineering colleges in Pune..."
+      />
     </div>
+
+    <button className="primary-btn" onClick={handleCollegeSearch} disabled={collegeLoading}>
+      {collegeLoading ? "Generating guidance..." : "Get AI college guidance"}
+    </button>
+
+    {collegeError && <p>{collegeError}</p>}
+
+    {collegeAnswer && (
+      <div className="note-box">
+        <h3>Your AI college guidance</h3>
+        <p style={{ whiteSpace: "pre-wrap" }}>{collegeAnswer}</p>
+      </div>
+    )}
+
     <div className="note-box">
       <span>ⓘ</span>
-      <p>College information is currently a prototype. Verify fees and admission details with official college websites.</p>
+      <p>Always verify college fees and admission details with official college websites.</p>
     </div>
   </section>
 </>}
