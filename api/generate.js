@@ -44,10 +44,12 @@ export default async function handler(req, res) {
     const result = await response.json();
 
     if (!response.ok) {
-      return res.status(502).json({
-        error: "Gemini request failed."
-      });
-    }
+  const errorDetails = await response.text();
+
+  return res.status(502).json({
+    error: "Gemini error: " + errorDetails
+  });
+}
 
     const answer = result.candidates?.[0]?.content?.parts
       ?.map(part => part.text || "")
