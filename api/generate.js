@@ -63,9 +63,10 @@ export default async function handler(req, res) {
 
     return res.status(200).json({ answer });
 
-  } catch (error) {
-    return res.status(500).json({
-      error: "Server error. Please try again."
-    });
-  }
+ } catch (error) {
+  console.error("FuturePath API error:", error);
+
+  return res.status(500).json({
+    error: "Server error. Please try again."
+  });
 }
