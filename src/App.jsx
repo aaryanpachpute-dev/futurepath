@@ -9,6 +9,26 @@ function loadState() {
   catch { return initial; }
 }
 
+
+const navItems = [
+  ["Overview", LayoutDashboard],
+  ["Discover careers", Compass],
+  ["Career finder", Sparkles],
+  ["My roadmap", Target],
+  ["College Finder AI", GraduationCap],
+  ["Entrepreneurship AI", Lightbulb],
+  ["AI Flashcards", BookOpen],
+  ["AI Study Assistant", Brain]
+];
+
+
+export default function App() {
+  const [data, setData] = useState(loadState);
+  const [page, setPage] = useState("Overview");
+  const [collegePrompt, setCollegePrompt] = useState("");
+const [collegeAnswer, setCollegeAnswer] = useState("");
+const [collegeLoading, setCollegeLoading] = useState(false);
+const [collegeError, setCollegeError] = useState("");
 const handleCollegeSearch = async () => {
   if (!collegePrompt.trim()) {
     setCollegeError("Please enter your interests or preferred course.");
@@ -51,26 +71,6 @@ Keep the answer clear and student-friendly.`
     setCollegeLoading(false);
   }
 };
-const navItems = [
-  ["Overview", LayoutDashboard],
-  ["Discover careers", Compass],
-  ["Career finder", Sparkles],
-  ["My roadmap", Target],
-  ["College Finder AI", GraduationCap],
-  ["Entrepreneurship AI", Lightbulb],
-  ["AI Flashcards", BookOpen],
-  ["AI Study Assistant", Brain]
-];
-
-
-export default function App() {
-  const [data, setData] = useState(loadState);
-  const [page, setPage] = useState("Overview");
-  const [collegePrompt, setCollegePrompt] = useState("");
-const [collegeAnswer, setCollegeAnswer] = useState("");
-const [collegeLoading, setCollegeLoading] = useState(false);
-const [collegeError, setCollegeError] = useState("");
-
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [questionIndex, setQuestionIndex] = useState(0);
