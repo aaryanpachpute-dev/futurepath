@@ -38,6 +38,10 @@ const [flashcards, setFlashcards] = useState([]);
 const [flashcardLoading, setFlashcardLoading] = useState(false);
 const [flashcardError, setFlashcardError] = useState("");
 const [flippedCards, setFlippedCards] = useState([]);
+const [studyPrompt, setStudyPrompt] = useState("");
+const [studyAnswer, setStudyAnswer] = useState("");
+const [studyLoading, setStudyLoading] = useState(false);
+const [studyError, setStudyError] = useState("");
 const handleCollegeSearch = async () => {
   if (!collegePrompt.trim()) {
     setCollegeError("Please enter your interests or preferred course.");
@@ -182,6 +186,52 @@ Make exactly 10 cards. Use student-friendly language.`
     setFlashcardError(error.message || "Something went wrong.");
   } finally {
     setFlashcardLoading(false);
+  }
+};
+const handleStudyAsk = async () => {
+  if (!studyPrompt.trim()) {
+    setStudyError("Please enter a question or topic first.");
+    return;
+  }
+
+  setStudyLoading(true);
+  setStudyError("");
+  setStudyAnswer("");
+
+  try {
+    const response = await fetch("/api/generate", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        prompt: `You are FuturePath's AI Study Assistant.
+Help students understand school subjects clearly.
+
+Question or topic: ${studyPrompt}
+
+Please provide:
+1. A simple explanation.
+2. Important points to remember.
+3. One useful example.
+4. A short recap.
+
+Use student-friendly language and clear headings.`
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Study request failed.");
+    }
+
+    setStudyAnswer(result.answer);
+
+  } catch (error) {
+    setStudyError(error.message || "Something went wrong.");
+  } finally {
+    setStudyLoading(false);
   }
 };
   const [search, setSearch] = useState("");
@@ -386,21 +436,45 @@ Make exactly 10 cards. Use student-friendly language.`
   </section>
 </>}
 {page === "AI Study Assistant" && <>
-  <Header title="AI Study Assistant" subtitle="Your personal space to understand, practise and learn."/>
+  <Header
+    title="AI Study Assistant"
+    subtitle="Your personal space to understand, practise and learn."
+  />
+
   <section className="content-panel">
     <h2>What would you like to learn today?</h2>
     <p>Ask a question or enter a topic you'd like help understanding.</p>
+
     <textarea
+      value={studyPrompt}
+      onChange={(e) => setStudyPrompt(e.target.value)}
       placeholder="e.g. Explain photosynthesis in simple words..."
       rows={5}
     />
-    <button className="primary-btn" onClick={() => alert("AI study assistance will be available in a future update!")}>
-      Ask AI <Sparkles size={17}/>
+
+    <button
+      className="primary-btn"
+      onClick={handleStudyAsk}
+      disabled={studyLoading}
+    >
+      {studyLoading ? "Thinking..." : "Ask AI"}
+      <Sparkles size={17}/>
     </button>
-    <div className="note-box">
-      <span>ⓘ</span>
-      <p>This is currently a prototype. Live AI explanations and answers will be added in a future update.</p>
-    </div>
+
+    {studyError && (
+      <div className="note-box">
+        <p>{studyError}</p>
+      </div>
+    )}
+
+    {studyAnswer && (
+      <div className="content-panel">
+        <h2>Your Study Explanation</h2>
+        <div style={{ whiteSpace: "pre-wrap", lineHeight: "1.7" }}>
+          {studyAnswer}
+        </div>
+      </div>
+    )}
   </section>
 </>}
     {page === "Discover careers" && <>
