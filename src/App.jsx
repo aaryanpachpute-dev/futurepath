@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { ArrowRight, BookOpen, BriefcaseBusiness, Check, ChevronRight, Compass, GraduationCap, Brain, Lightbulb, LayoutDashboard, Menu, Search, Sparkles, Target, Trophy, X } from "lucide-react";
+import { ArrowRight, BookOpen, BriefcaseBusiness, Check, ChevronRight, Compass, GraduationCap, Brain, Lightbulb, LayoutDashboard, Menu, Search, Sparkles, Target, Trophy, X, Settings } from "lucide-react";
 import { careers, questions } from "./data";
 
 const STORAGE_KEY = "futurepath-progress-v1";
@@ -19,12 +19,42 @@ const navItems = [
   ["Entrepreneurship AI", Lightbulb],
   ["AI Flashcards", BookOpen],
   ["AI Study Assistant", Brain]
+  ["Appearance", Settings]
 ];
 
 
 export default function App() {
   const [data, setData] = useState(loadState);
   const [page, setPage] = useState("Overview");
+  const [theme, setTheme] = useState(
+  localStorage.getItem("futurepath-theme") || "light"
+);
+
+const [accent, setAccent] = useState(
+  localStorage.getItem("futurepath-accent") || "#635bff"
+);
+useEffect(() => {
+  document.documentElement.setAttribute("data-theme", theme);
+
+  document.documentElement.style.setProperty(
+    "--primary",
+    accent
+  );
+  document.documentElement.style.setProperty("--secondary", accent);
+}, [theme, accent]);
+const changeTheme = (value) => {
+  setTheme(value);
+  localStorage.setItem("futurepath-theme", value);
+};
+
+const changeAccent = (value) => {
+  setAccent(value);
+  localStorage.setItem("futurepath-accent", value);
+};
+useEffect(() => {
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.style.setProperty("--primary", accent);
+}, [theme, accent]);
   const [collegePrompt, setCollegePrompt] = useState("");
 const [collegeAnswer, setCollegeAnswer] = useState("");
 const [collegeLoading, setCollegeLoading] = useState(false);
@@ -475,6 +505,51 @@ Use student-friendly language and clear headings.`
         </div>
       </div>
     )}
+  </section>
+</>}
+{page === "Appearance" && <>
+  <Header
+    title="Appearance"
+    subtitle="Personalise your FuturePath experience."
+  />
+
+  <section className="content-panel">
+    <h2>Display theme</h2>
+    <p>Choose how FuturePath looks.</p>
+
+    <button onClick={() => changeTheme("light")}>
+      Light mode
+    </button>
+
+    <button onClick={() => changeTheme("dark")}>
+      Dark mode
+    </button>
+
+    <h2>Accent colour</h2>
+    <p>Choose your favourite colour.</p>
+
+    {[
+      "#635bff",
+      "#06b6d4",
+      "#10b981",
+      "#ec4899",
+      "#f59e0b",
+      "#ef4444"
+    ].map((colour) => (
+      <button
+        key={colour}
+        onClick={() => changeAccent(colour)}
+        style={{
+          background: colour,
+          width: "35px",
+          height: "35px",
+          borderRadius: "50%",
+          margin: "8px",
+          border: "2px solid white",
+          cursor: "pointer"
+        }}
+      />
+    ))}
   </section>
 </>}
     {page === "Discover careers" && <>
