@@ -18,7 +18,7 @@ const navItems = [
   ["College Finder AI", GraduationCap],
   ["Entrepreneurship AI", Lightbulb],
   ["AI Flashcards", BookOpen],
-  ["AI Study Assistant", Brain]
+  ["AI Study Assistant", Brain],
   ["Appearance", Settings]
 ];
 
