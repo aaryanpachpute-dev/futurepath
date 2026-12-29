@@ -33,6 +33,11 @@ const [businessPrompt, setBusinessPrompt] = useState("");
 const [businessAnswer, setBusinessAnswer] = useState("");
 const [businessLoading, setBusinessLoading] = useState(false);
 const [businessError, setBusinessError] = useState("");
+const [flashcardPrompt, setFlashcardPrompt] = useState("");
+const [flashcards, setFlashcards] = useState([]);
+const [flashcardLoading, setFlashcardLoading] = useState(false);
+const [flashcardError, setFlashcardError] = useState("");
+const [flippedCards, setFlippedCards] = useState([]);
 const handleCollegeSearch = async () => {
   if (!collegePrompt.trim()) {
     setCollegeError("Please enter your interests or preferred course.");
@@ -119,6 +124,64 @@ Use clear, practical and student-friendly language. Avoid guaranteeing profits.`
     setBusinessError(error.message || "Something went wrong. Please try again.");
   } finally {
     setBusinessLoading(false);
+  }
+};const handleFlashcardGenerate = async () => {
+  if (!flashcardPrompt.trim()) {
+    setFlashcardError("Please enter a topic first.");
+    return;
+  }
+
+  setFlashcardLoading(true);
+  setFlashcardError("");
+  setFlashcards([]);
+  setFlippedCards([]);
+
+  try {
+    const response = await fetch("/api/generate", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        prompt: `Create 10 educational flashcards about: ${flashcardPrompt}.
+
+Return ONLY valid JSON in this exact format:
+{
+  "cards": [
+    {
+      "question": "A short question",
+      "answer": "A clear, accurate answer"
+    }
+  ]
+}
+
+Make exactly 10 cards. Use student-friendly language.`
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Flashcard generation failed.");
+    }
+
+    const cleaned = result.answer
+      .replace(/```json/gi, "")
+      .replace(/```/g, "")
+      .trim();
+
+    const parsed = JSON.parse(cleaned);
+
+    if (!Array.isArray(parsed.cards) || parsed.cards.length === 0) {
+      throw new Error("The AI did not return valid flashcards. Please try again.");
+    }
+
+    setFlashcards(parsed.cards);
+
+  } catch (error) {
+    setFlashcardError(error.message || "Something went wrong.");
+  } finally {
+    setFlashcardLoading(false);
   }
 };
   const [search, setSearch] = useState("");
@@ -266,20 +329,60 @@ Use clear, practical and student-friendly language. Avoid guaranteeing profits.`
 </>}
 {page === "AI Flashcards" && <>
   <Header title="AI Flashcards" subtitle="Turn what you learn into quick revision cards."/>
+
   <section className="content-panel">
     <h2>Create your flashcards</h2>
     <p>Enter a subject or topic to create a revision set.</p>
+
     <div className="search-box">
       <BookOpen size={18}/>
-      <input placeholder="e.g. Photosynthesis, Fractions, World War II..." />
+      <input
+        value={flashcardPrompt}
+        onChange={(e) => setFlashcardPrompt(e.target.value)}
+        placeholder="e.g. Photosynthesis, Fractions, World War II..."
+      />
     </div>
-    <button className="primary-btn" onClick={() => alert("Flashcard generation will be available in a future update!")}>
-      Generate flashcards <Sparkles size={17}/>
+
+    <button
+      className="primary-btn"
+      onClick={handleFlashcardGenerate}
+      disabled={flashcardLoading}
+    >
+      {flashcardLoading ? "Creating flashcards..." : "Generate flashcards"}
+      <Sparkles size={17}/>
     </button>
-    <div className="note-box">
-      <span>ⓘ</span>
-      <p>This is a prototype. AI-powered flashcard generation is coming soon.</p>
-    </div>
+
+    {flashcardError && (
+      <div className="note-box">
+        <p>{flashcardError}</p>
+      </div>
+    )}
+
+    {flashcards.length > 0 && (
+      <div className="flashcard-grid">
+        {flashcards.map((card, index) => (
+          <div
+            className="content-panel"
+            key={index}
+            onClick={() => {
+              setFlippedCards(prev =>
+                prev.includes(index)
+                  ? prev.filter(i => i !== index)
+                  : [...prev, index]
+              );
+            }}
+            style={{ cursor: "pointer", minHeight: "150px" }}
+          >
+            <p>Card {index + 1} · Click to flip</p>
+            <h3>
+              {flippedCards.includes(index)
+                ? card.answer
+                : card.question}
+            </h3>
+          </div>
+        ))}
+      </div>
+    )}
   </section>
 </>}
 {page === "AI Study Assistant" && <>
