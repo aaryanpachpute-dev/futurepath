@@ -29,6 +29,10 @@ export default function App() {
 const [collegeAnswer, setCollegeAnswer] = useState("");
 const [collegeLoading, setCollegeLoading] = useState(false);
 const [collegeError, setCollegeError] = useState("");
+const [businessPrompt, setBusinessPrompt] = useState("");
+const [businessAnswer, setBusinessAnswer] = useState("");
+const [businessLoading, setBusinessLoading] = useState(false);
+const [businessError, setBusinessError] = useState("");
 const handleCollegeSearch = async () => {
   if (!collegePrompt.trim()) {
     setCollegeError("Please enter your interests or preferred course.");
@@ -69,6 +73,52 @@ Keep the answer clear and student-friendly.`
     setCollegeError(error.message || "Something went wrong. Please try again.");
   } finally {
     setCollegeLoading(false);
+  }
+};
+const handleBusinessSearch = async () => {
+  if (!businessPrompt.trim()) {
+    setBusinessError("Please describe your business idea first.");
+    return;
+  }
+
+  setBusinessLoading(true);
+  setBusinessError("");
+  setBusinessAnswer("");
+
+  try {
+    const response = await fetch("/api/generate", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        prompt: `You are FuturePath's Entrepreneurship AI Mentor.
+Help a student develop this business idea: ${businessPrompt}
+
+Provide:
+1. Business idea improvement
+2. Target customers
+3. Products or services
+4. Simple startup plan
+5. Marketing ideas
+6. Challenges and solutions
+
+Use clear, practical and student-friendly language. Avoid guaranteeing profits.`
+      })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "AI request failed.");
+    }
+
+    setBusinessAnswer(result.answer);
+
+  } catch (error) {
+    setBusinessError(error.message || "Something went wrong. Please try again.");
+  } finally {
+    setBusinessLoading(false);
   }
 };
   const [search, setSearch] = useState("");
@@ -175,18 +225,43 @@ Keep the answer clear and student-friendly.`
   </section>
 </>}
 {page === "Entrepreneurship AI" && <>
-  <Header title="Entrepreneurship AI" subtitle="Turn your ideas into something meaningful."/>
+  <Header
+    title="Entrepreneurship AI"
+    subtitle="Turn your ideas into something meaningful."
+  />
+
   <section className="content-panel">
     <h2>Build your business idea</h2>
-    <p>Explore entrepreneurship and start planning your own venture.</p>
+    <p>Describe your idea and let AI help you turn it into a practical business plan.</p>
+
     <div className="search-box">
       <Search size={18}/>
-      <input placeholder="Describe your business idea..." />
+      <input
+        value={businessPrompt}
+        onChange={(e) => setBusinessPrompt(e.target.value)}
+        placeholder="Describe your business idea..."
+      />
     </div>
-    <div className="note-box">
-      <span>ⓘ</span>
-      <p>This is currently a prototype. AI-powered business planning will be added in a future update.</p>
-    </div>
+
+    <button
+      onClick={handleBusinessSearch}
+      disabled={businessLoading}
+    >
+      {businessLoading ? "Creating your plan..." : "Build my business plan"}
+    </button>
+
+    {businessError && (
+      <div className="note-box">
+        <p>{businessError}</p>
+      </div>
+    )}
+
+    {businessAnswer && (
+      <div className="note-box">
+        <h2>Your AI business plan</h2>
+        <p style={{ whiteSpace: "pre-wrap" }}>{businessAnswer}</p>
+      </div>
+    )}
   </section>
 </>}
 {page === "AI Flashcards" && <>
