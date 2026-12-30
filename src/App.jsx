@@ -524,34 +524,9 @@ Use student-friendly language and clear headings.`
     <button onClick={() => changeTheme("dark")}>
       Dark mode
     </button>
-
-    <h2>Accent colour</h2>
-    <p>Choose your favourite colour.</p>
-
-    {[
-      "#635bff",
-      "#06b6d4",
-      "#10b981",
-      "#ec4899",
-      "#f59e0b",
-      "#ef4444"
-    ].map((colour) => (
-      <button
-        key={colour}
-        onClick={() => changeAccent(colour)}
-        style={{
-          background: colour,
-          width: "35px",
-          height: "35px",
-          borderRadius: "50%",
-          margin: "8px",
-          border: "2px solid white",
-          cursor: "pointer"
-        }}
-      />
-    ))}
   </section>
 </>}
+   
     {page === "Discover careers" && <>
       <Header title="Discover careers" subtitle="Explore different fields and find questions worth investigating."/>
       <div className="search-row"><div className="search-box"><Search size={18}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search careers or fields..."/></div><span className="result-count">{filtered.length} pathways</span></div>
