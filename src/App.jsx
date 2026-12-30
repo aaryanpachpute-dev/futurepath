@@ -1,7 +1,15 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowRight, BookOpen, BriefcaseBusiness, Check, ChevronRight, Compass, GraduationCap, Brain, Lightbulb, LayoutDashboard, Menu, Search, Sparkles, Target, Trophy, X, Settings } from "lucide-react";
 import { careers, questions } from "./data";
+import { auth, googleProvider } from "./firebase";
 
+import {
+  signInWithPopup,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged
+} from "firebase/auth";
 const STORAGE_KEY = "futurepath-progress-v1";
 const initial = { completed: [], saved: [], answers: {}, selectedCareer: null, name: "" };
 function loadState() {
@@ -25,6 +33,12 @@ const navItems = [
 
 export default function App() {
   const [data, setData] = useState(loadState);
+  const [user, setUser] = useState(null);
+const [authLoading, setAuthLoading] = useState(true);
+const [authMode, setAuthMode] = useState("signin");
+const [email, setEmail] = useState("");
+const [password, setPassword] = useState("");
+const [authError, setAuthError] = useState("");
   const [page, setPage] = useState("Overview");
   const [theme, setTheme] = useState(
   localStorage.getItem("futurepath-theme") || "light"
@@ -42,6 +56,37 @@ useEffect(() => {
   );
   document.documentElement.style.setProperty("--secondary", accent);
 }, [theme, accent]);
+useEffect(() => {
+  const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    setUser(currentUser);
+    setAuthLoading(false);
+  });
+
+  return unsubscribe;
+}, []);
+const handleGoogleSignIn = async () => {
+  try {
+    setAuthError("");
+    await signInWithPopup(auth, googleProvider);
+  } catch (error) {
+    setAuthError(error.message);
+  }
+};
+const handleEmailAuth = async (e) => {
+  e.preventDefault();
+
+  try {
+    setAuthError("");
+
+    if (authMode === "signup") {
+      await createUserWithEmailAndPassword(auth, email, password);
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
+  } catch (error) {
+    setAuthError(error.message);
+  }
+};
 const changeTheme = (value) => {
   setTheme(value);
   localStorage.setItem("futurepath-theme", value);
@@ -311,7 +356,7 @@ Use student-friendly language and clear headings.`
       <div className="brand"><div className="brand-mark">F</div><span>Future<span className="brand-light">Path</span></span><button className="mobile-close" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={20}/></button></div>
       <div className="side-label">WORKSPACE</div>
       <nav>{navItems.map(([label, Icon]) => <button key={label} className={`nav-item ${page === label ? "active" : ""}`} onClick={() => {setPage(label);setMobileOpen(false);}}><Icon size={18}/>{label}</button>)}</nav>
-      <div className="side-bottom"><div className="help-card"><div className="help-icon"><GraduationCap size={18}/></div><strong>Your future starts here</strong><p>Small steps today can open new possibilities tomorrow.</p><button onClick={() => setPage("Discover careers")}>Explore careers <ArrowRight size={14}/></button></div><div className="profile"><div className="avatar">FP</div><div><strong>{data.name || "FuturePath learner"}</strong><small>Personal workspace</small></div></div></div>
+      <div className="side-bottom"><div className="help-card"><div className="help-icon"><GraduationCap size={18}/></div><strong>Your future starts here</strong><p>Small steps today can open new possibilities tomorrow.</p><button onClick={() => setPage("Discover careers")}>Explore careers <ArrowRight size={14}/></button></div><div className="profile"><div className="avatar">FP</div><div><strong>{data.name || "FuturePath learner"}</strong><small>Personal workspace</small></div></div><escape><button onClick={() => signOut(auth)}>Sign out</button></escape></div>
     </aside>;
   }
 
@@ -322,7 +367,61 @@ Use student-friendly language and clear headings.`
   function CareerCard({career}) {
     return <article className="career-card"><div className="career-card-top"><div className="career-emoji">{career.icon}</div><button className={`save-btn ${data.saved.includes(career.id) ? "saved" : ""}`} onClick={() => toggleSaved(career.id)} aria-label="Save career">{data.saved.includes(career.id) ? "★" : "☆"}</button></div><span className="category-tag">{career.category}</span><h3>{career.title}</h3><p>{career.summary}</p><div className="card-footer"><span>{career.skills.slice(0,2).join(" · ")}</span><button onClick={() => {update({selectedCareer:career.id});setPage("Career detail");}}>Explore <ArrowRight size={15}/></button></div></article>;
   }
+if (authLoading) {
+  return <div className="auth-screen">Loading FuturePath...</div>;
+}
 
+if (!user) {
+  return (
+    <div className="auth-screen">
+      <div className="auth-card">
+        <h1>Welcome to FuturePath</h1>
+        <p>Your future starts with one small step.</p>
+
+        <button onClick={handleGoogleSignIn}>
+          Continue with Google
+        </button>
+
+        <p>Or continue with email</p>
+
+        <form onSubmit={handleEmailAuth}>
+          <input
+            type="email"
+            placeholder="Email address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+
+          <input
+            type="password"
+            placeholder="Password (at least 6 characters)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            minLength={6}
+            required
+          />
+
+          <button type="submit">
+            {authMode === "signup" ? "Create account" : "Sign in"}
+          </button>
+        </form>
+
+        {authError && <p className="auth-error">{authError}</p>}
+
+        <button
+          onClick={() =>
+            setAuthMode(authMode === "signin" ? "signup" : "signin")
+          }
+        >
+          {authMode === "signin"
+            ? "Create a new account"
+            : "Already have an account? Sign in"}
+        </button>
+      </div>
+    </div>
+  );
+}
   return <div className="app-shell"><Sidebar/>{mobileOpen && <div className="scrim" onClick={() => setMobileOpen(false)}/>}<main className="main">
     {page === "Overview" && <>
       <Header title="Overview" subtitle="A clearer direction begins with curiosity and one small step."/>
